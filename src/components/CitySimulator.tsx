@@ -26,7 +26,7 @@ export default function CitySimulator() {
         seen.add(key);
         return { type: block.type, x: block.x, y: block.y, z: block.z } as ImportedBlock;
       });
-      setImportedWorld({ name: typeof data.name === "string" ? data.name : file.name.replace(/\\.mcraft$/i, ""), blocks });
+      setImportedWorld({ name: typeof data.name === "string" ? data.name : file.name.replace(/\.mcraft$/i, ""), blocks });
     } catch (error) {
       window.alert(error instanceof Error ? error.message : "Could not import this MCRAFT file.");
     }
