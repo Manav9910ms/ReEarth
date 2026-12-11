@@ -20,7 +20,7 @@ export default function CitySimulator() {
       const allowed = new Set(["grass", "stone", "wood", "glass"]);
       const seen = new Set<string>();
       const blocks: ImportedBlock[] = data.blocks.map((block: any) => {
-        if (!allowed.has(block.type) || ![block.x, block.y, block.z].every((n: unknown) => Number.isInteger(n))) throw new Error("The world file contains an invalid cube.");
+        if (!allowed.has(block.type) || ![block.x, block.y, block.z].every((n: number) => Number.isInteger(n))) throw new Error("The world file contains an invalid cube.");
         const key = `${block.x},${block.y},${block.z}`;
         if (seen.has(key)) throw new Error("The world file contains overlapping cubes.");
         seen.add(key);
