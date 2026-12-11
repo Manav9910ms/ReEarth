@@ -2,6 +2,7 @@
 import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { Suspense, useEffect, useMemo } from "react";
+import ImportedVoxelWorld from "@/world/ImportedVoxelWorld";
 import { useCityStore } from "@/store/cityStore";
 
 function Building({position,width,depth,height,color}:{position:[number,number,number];width:number;depth:number;height:number;color:string}) {
@@ -18,10 +19,10 @@ function Tree({position,scale=1}:{position:[number,number,number];scale?:number}
     <mesh position={[0,1.65,0]} castShadow><coneGeometry args={[.85,2.1,8]}/><meshStandardMaterial color="#397b62"/></mesh>
   </group>;
 }
-function CameraRig({mode}:{mode:"planner"|"first-person"}) {
+function CameraRig({mode,focus,distance}:{mode:"planner"|"first-person";focus:[number,number,number];distance:number}) {
   const {camera}=useThree();
-  useEffect(()=>{if(mode==="planner")camera.position.set(72,78,82);else camera.position.set(0,2.2,18);camera.lookAt(0,0,0);camera.updateProjectionMatrix();},[camera,mode]);
-  return <OrbitControls makeDefault enableDamping dampingFactor={.08} maxPolarAngle={Math.PI/2.05} minDistance={mode==="planner"?18:1} maxDistance={mode==="planner"?150:22} target={mode==="planner"?[0,0,0]:[0,2,0]}/>;
+  useEffect(()=>{if(mode==="planner")camera.position.set(focus[0]+distance,focus[1]+distance*.82,focus[2]+distance);else camera.position.set(focus[0],focus[1]+2.2,focus[2]+Math.max(12,distance*.22));camera.lookAt(...focus);camera.updateProjectionMatrix();},[camera,mode,focus,distance]);
+  return <OrbitControls makeDefault enableDamping dampingFactor={.08} maxPolarAngle={Math.PI/2.05} minDistance={mode==="planner"?18:1} maxDistance={mode==="planner"?150:22} target={focus}/>;
 }
 function Scene({showGrid}:{showGrid:boolean}) {
   const blocks=useMemo(()=>{
@@ -48,10 +49,18 @@ function Scene({showGrid}:{showGrid:boolean}) {
   </>;
 }
 export default function CityWorld() {
-  const {cameraMode,showGrid}=useCityStore();
+  const {cameraMode,showGrid,importedWorld}=useCityStore();
+  const framing = useMemo(() => {
+    if (!importedWorld?.blocks.length) return { focus: [0,0,0] as [number,number,number], distance: 72 };
+    const blocks = importedWorld.blocks;
+    const xs = blocks.map((b) => b.x), ys = blocks.map((b) => b.y), zs = blocks.map((b) => b.z);
+    const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys), maxY=Math.max(...ys), minZ=Math.min(...zs), maxZ=Math.max(...zs);
+    const span=Math.max(maxX-minX+1,maxY-minY+1,maxZ-minZ+1,8);
+    return { focus: [(minX+maxX)/2,(minY+maxY)/2,(minZ+maxZ)/2] as [number,number,number], distance: Math.max(16,span*1.8) };
+  },[importedWorld]);
   return <Canvas shadows dpr={[1,1.7]} gl={{antialias:true,powerPreference:"high-performance"}}>
     <color attach="background" args={["#0b1718"]}/><fog attach="fog" args={["#0b1718",65,145]}/>
     <ambientLight intensity={1.25}/><directionalLight position={[35,55,20]} intensity={2.2} castShadow shadow-mapSize={[2048,2048]}/><hemisphereLight args={["#b5d9ce","#1a2926",.7]}/>
-    <Suspense fallback={null}><Scene showGrid={showGrid}/></Suspense><CameraRig mode={cameraMode}/>
+    <Suspense fallback={null}>{importedWorld ? <ImportedVoxelWorld blocks={importedWorld.blocks}/> : <Scene showGrid={showGrid}/>}</Suspense><CameraRig mode={cameraMode} focus={framing.focus} distance={framing.distance}/>
   </Canvas>;
 }
