@@ -8,7 +8,7 @@ const blockColors: Record<ImportedBlock["type"], string> = {
 };
 
 function BlockInstances({ blocks, type }: { blocks: ImportedBlock[]; type: ImportedBlock["type"] }) {
-  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const meshRef = useRef<THREE.InstancedMesh | null>(null);
   const geometry = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
   const material = useMemo(() => new THREE.MeshStandardMaterial({
     color: blockColors[type], roughness: type === "glass" ? .22 : .88,
